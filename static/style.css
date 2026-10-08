@@ -1,11 +1,17 @@
-/* Basic dashboard styling. Phase 6 will extend this. */
+/* VoiceSOC dashboard. Large text and strong contrast so it reads well on a screen recording. */
 :root {
-  --bg: #f6f7f9;
-  --ink: #1b2430;
-  --muted: #5d6b7c;
+  --bg: #f4f6f8;
+  --card: #ffffff;
+  --ink: #17202b;
+  --muted: #566475;
+  --line: #dde3ea;
   --accent: #0b6e69;
+  --accent-dark: #084f4b;
   --warn: #fff3cd;
   --warn-ink: #6b4e00;
+  --high-bg: #fde8e8;  --high-ink: #9b1c1c;  --high-line: #d93636;
+  --med-bg:  #fff1d6;  --med-ink:  #8a4b00;  --med-line:  #e8960c;
+  --low-bg:  #e3f5e8;  --low-ink:  #14633a;  --low-line:  #2f9e5b;
 }
 
 * { box-sizing: border-box; }
@@ -15,48 +21,128 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
 }
 
 .banner {
   background: var(--warn);
   color: var(--warn-ink);
   text-align: center;
-  padding: 10px 16px;
-  font-weight: 600;
+  padding: 11px 16px;
+  font-weight: 700;
+  border-bottom: 1px solid #ecd994;
 }
 
-main {
-  max-width: 760px;
-  margin: 48px auto;
-  padding: 0 20px;
-}
+main { max-width: 1100px; margin: 36px auto 60px; padding: 0 24px; }
 
-h1 { margin: 0 0 4px; font-size: 2rem; }
-.sub { margin: 0 0 24px; color: var(--muted); }
+h1 { margin: 0; font-size: 2.2rem; letter-spacing: -0.5px; }
+h2 { margin: 0 0 12px; font-size: 1.1rem; }
+.sub { margin: 4px 0 24px; color: var(--muted); }
+.muted { color: var(--muted); }
 
+/* Command row */
 .command-row { display: flex; gap: 10px; }
 
 #command {
   flex: 1;
-  padding: 14px 16px;
-  font-size: 1.05rem;
-  border: 2px solid #c9d1da;
-  border-radius: 8px;
+  padding: 15px 18px;
+  font-size: 1.1rem;
+  border: 2px solid #c3ccd6;
+  border-radius: 10px;
+  background: #fff;
 }
-
 #command:focus { outline: none; border-color: var(--accent); }
 
-#run {
-  padding: 0 28px;
+button {
+  padding: 0 26px;
   font-size: 1.05rem;
-  font-weight: 600;
+  font-weight: 700;
   color: #fff;
   background: var(--accent);
-  border: none;
-  border-radius: 8px;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
   cursor: pointer;
 }
+button:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+button:focus-visible { outline: 3px solid #7fd1cb; outline-offset: 2px; }
+button:disabled { opacity: 0.6; cursor: wait; }
+button.secondary { background: #fff; color: var(--accent); }
+button.secondary:hover { background: #e9f4f3; }
+button.listening { background: var(--high-bg); color: var(--high-ink); border-color: var(--high-line); }
 
-#run:focus-visible { outline: 3px solid #7fd1cb; outline-offset: 2px; }
+.status { margin: 14px 0 0; min-height: 1.6em; color: var(--muted); }
+.status.error { color: var(--high-ink); font-weight: 600; }
 
-.status { margin-top: 16px; color: var(--muted); min-height: 1.5em; }
+/* Layout */
+.layout { display: grid; grid-template-columns: 1fr 300px; gap: 24px; margin-top: 12px; align-items: start; }
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px 22px;
+  margin-bottom: 20px;
+}
+.card[hidden] { display: none; }
+
+.placeholder { color: var(--muted); padding: 24px 4px; }
+
+/* Summary card */
+.card-head { display: flex; justify-content: space-between; align-items: center; }
+.chip {
+  background: #e9f4f3;
+  color: var(--accent-dark);
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 3px 12px;
+  border-radius: 999px;
+}
+.chip:empty { display: none; }
+.summary-line { margin: 6px 0 0; font-size: 1.2rem; }
+.summary-line.muted { font-size: 1.05rem; }
+
+/* Results table */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
+td.port { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-weight: 700; }
+tbody tr:last-child td { border-bottom: none; }
+
+/* Colored bar on the left of each row, matching the risk level */
+tr.risk-high td:first-child { box-shadow: inset 5px 0 0 var(--high-line); }
+tr.risk-medium td:first-child { box-shadow: inset 5px 0 0 var(--med-line); }
+tr.risk-low td:first-child { box-shadow: inset 5px 0 0 var(--low-line); }
+
+/* Risk badge. The word is always shown, so color is never the only signal. */
+.badge {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.badge.high   { background: var(--high-bg); color: var(--high-ink); }
+.badge.medium { background: var(--med-bg);  color: var(--med-ink); }
+.badge.low    { background: var(--low-bg);  color: var(--low-ink); }
+
+/* History list */
+.history ol { list-style: none; margin: 0; padding: 0; }
+.history li { margin: 0 0 10px; }
+.history li button {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  font-weight: 500;
+  font-size: 0.95rem;
+}
+.history li button:hover { background: #f0f5f5; border-color: var(--accent); }
+.history .when { display: block; color: var(--muted); font-size: 0.85rem; }
+.history .what { font-weight: 700; }

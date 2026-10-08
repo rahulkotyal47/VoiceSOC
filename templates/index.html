@@ -7,19 +7,59 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <div class="banner">Scan only machines you own.</div>
+  <div class="banner" role="note">Scan only machines you own.</div>
 
   <main>
-    <h1>VoiceSOC</h1>
-    <p class="sub">Tell the analyst what to check.</p>
+    <header>
+      <h1>VoiceSOC</h1>
+      <p class="sub">Tell the analyst what to check.</p>
+    </header>
 
+    <!-- Main input is a normal text box, so Wispr Flow can type into it. -->
     <div class="command-row">
-      <input id="command" type="text" autofocus
+      <input id="command" type="text" autofocus autocomplete="off"
              placeholder="Try: scan localhost and tell me the riskiest port">
+      <button id="mic" type="button" class="secondary" hidden aria-label="Speak a command">Mic</button>
       <button id="run" type="button">Run</button>
     </div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
 
-    <p id="status" class="status" role="status"></p>
+    <div class="layout">
+      <section class="results">
+        <article id="summary-card" class="card" hidden>
+          <div class="card-head">
+            <h2>Summary</h2>
+            <span id="scan-time" class="chip"></span>
+          </div>
+          <p id="summary-1" class="summary-line"></p>
+          <p id="summary-2" class="summary-line muted"></p>
+        </article>
+
+        <section id="table-card" class="card" hidden>
+          <h2>Open ports, riskiest first</h2>
+          <div class="table-wrap">
+            <table id="results-table">
+              <thead>
+                <tr>
+                  <th>#</th><th>Port</th><th>Service</th><th>Version</th>
+                  <th>Encrypted</th><th>Risk</th><th>Confidence</th>
+                </tr>
+              </thead>
+              <tbody id="results-body"></tbody>
+            </table>
+          </div>
+          <p id="table-empty" class="muted" hidden>No open ports to show.</p>
+        </section>
+
+        <p id="placeholder" class="placeholder">Results will appear here after you run a command.</p>
+      </section>
+
+      <aside class="card history">
+        <h2>Scan history</h2>
+        <ol id="history-list"></ol>
+        <p id="history-empty" class="muted">No scans yet.</p>
+      </aside>
+    </div>
   </main>
 
   <script src="{{ url_for('static', filename='app.js') }}"></script>
