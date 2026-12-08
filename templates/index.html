@@ -7,21 +7,106 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <div class="banner">Scan only machines you own.</div>
-
   <main>
     <h1>VoiceSOC</h1>
-    <p class="sub">Tell the analyst what to check.</p>
-
-    <div class="command-row">
-      <input id="command" type="text" autofocus
-             placeholder="Try: scan localhost and tell me the riskiest port">
-      <button id="run" type="button">Run</button>
+    <p class="sub">Review live local listeners or rank services from an existing inventory.</p>
+    <p class="banner">The model was trained on synthetic, rule-labeled data. Treat results as triage estimates.</p>
+    <form id="inventory-form" data-risk-url="{{ url_for('inventory_risk') }}"
+          data-csv-url="{{ url_for('import_csv') }}"
+          data-demo-url="{{ url_for('demo_risk') }}"
+          data-local-url="{{ url_for('local_inventory') }}">
+      <h2>Service inventory</h2>
+      <label for="inventory">Import a CSV or JSON file</label>
+      <input id="inventory" type="file" accept=".csv,.json,text/csv,application/json" aria-describedby="import-help">
+      <p id="import-help" class="sub">CSV columns: port, protocol, service, encrypted, and optional version. Imports add rows to the preview.</p>
+      <div class="table-wrap" id="inventory-preview" tabindex="0" role="region" aria-label="Editable service inventory" hidden>
+        <table class="editor-table">
+          <thead>
+            <tr>
+              <th scope="col">Port</th>
+              <th scope="col">Protocol</th>
+              <th scope="col">Service</th>
+              <th scope="col">Version (optional)</th>
+              <th scope="col">Encryption</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="inventory-rows"></tbody>
+        </table>
+      </div>
+      <datalist id="protocol-values"><option value="tcp"><option value="udp"></datalist>
+      <datalist id="encryption-values"><option value="yes"><option value="no"><option value="unknown"></datalist>
+      <div class="actions">
+        <button type="button" id="add-service">Add service</button>
+        <button type="submit" id="analyze" disabled>Analyze inventory</button>
+        <button type="button" id="demo">Try sample inventory</button>
+        <button type="button" id="refresh-local">Refresh local listeners</button>
+      </div>
+      <p id="inventory-status" class="status" role="status"></p>
+    </form>
+    <section class="voice-controls" aria-labelledby="voice-title">
+      <h2 id="voice-title">Voice input</h2>
+      <p id="voice-help">Say a command, then confirm the action.</p>
+      <ul class="voice-commands">
+        <li>Show local listeners</li>
+        <li>Try sample inventory</li>
+        <li>Summarize results</li>
+        <li>Show the top five risks</li>
+        <li>Show listeners bound to all interfaces</li>
+      </ul>
+      <div class="actions">
+        <button type="button" id="listen" aria-describedby="voice-help">Start listening</button>
+        <button type="button" id="install-voice" hidden>Install English voice pack</button>
+        <button type="button" id="confirm-voice" hidden>Run voice command</button>
+      </div>
+      <p id="voice-status" class="status" role="status"></p>
+    </section>
+    <div class="actions" role="group" aria-label="Analyze results">
+      <button type="button" id="summarize">Summarize results</button>
+      <button type="button" id="top-five">Show the top five risks</button>
+      <button type="button" id="all-interfaces">Show listeners bound to all interfaces</button>
     </div>
-
     <p id="status" class="status" role="status"></p>
+    <section id="local-results" aria-labelledby="local-title" hidden>
+      <h2 id="local-title">Local listeners and UDP bindings</h2>
+      <p class="sub">Network reachability depends on the firewall and routing.</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Local sockets table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Local address</th>
+              <th scope="col">Port</th>
+              <th scope="col">Protocol</th>
+              <th scope="col">Binding</th>
+            </tr>
+          </thead>
+          <tbody id="local-endpoints"></tbody>
+        </table>
+      </div>
+    </section>
+    <section id="results" aria-labelledby="results-title" hidden>
+      <h2 id="results-title" tabindex="-1">Ranked services</h2>
+      <button type="button" id="show-all-risks" hidden>Show all ranked services</button>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Ranked services table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Port</th>
+              <th scope="col">Service</th>
+              <th scope="col">Version</th>
+              <th scope="col">Encryption</th>
+              <th scope="col">Risk</th>
+              <th scope="col">Risk score</th>
+              <th scope="col">Confidence</th>
+            </tr>
+          </thead>
+          <tbody id="services"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
-
+  <script src="{{ url_for('static', filename='inventory.js') }}"></script>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script src="{{ url_for('static', filename='voice.js') }}"></script>
 </body>
 </html>

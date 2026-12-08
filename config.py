@@ -6,7 +6,7 @@ ALLOWED_TARGETS = []
 # Flask settings
 HOST = "127.0.0.1"
 PORT = 5000
-DEBUG = True
+DEBUG = False
 
 # Scanner settings
 SCAN_TIMEOUT_SECONDS = 120   # hard limit for one scan

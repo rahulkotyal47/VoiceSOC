@@ -1,11 +1,10 @@
-/* Basic dashboard styling. Phase 6 will extend this. */
 :root {
+  color-scheme: light;
   --bg: #f6f7f9;
   --ink: #1b2430;
   --muted: #5d6b7c;
   --accent: #0b6e69;
-  --warn: #fff3cd;
-  --warn-ink: #6b4e00;
+  --border: #d3dbe3;
 }
 
 * { box-sizing: border-box; }
@@ -14,49 +13,52 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-
-.banner {
-  background: var(--warn);
-  color: var(--warn-ink);
-  text-align: center;
-  padding: 10px 16px;
-  font-weight: 600;
+  font-family: system-ui, sans-serif;
 }
 
 main {
-  max-width: 760px;
+  max-width: 900px;
   margin: 48px auto;
   padding: 0 20px;
 }
 
 h1 { margin: 0 0 4px; font-size: 2rem; }
 .sub { margin: 0 0 24px; color: var(--muted); }
+.banner { background: #fff3cd; border-radius: 8px; color: #6b4e00; padding: 12px 16px; }
+label { display: block; margin-bottom: 6px; font-weight: 600; }
+input { max-width: 100%; font: inherit; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 
-.command-row { display: flex; gap: 10px; }
-
-#command {
-  flex: 1;
-  padding: 14px 16px;
-  font-size: 1.05rem;
-  border: 2px solid #c9d1da;
-  border-radius: 8px;
-}
-
-#command:focus { outline: none; border-color: var(--accent); }
-
-#run {
-  padding: 0 28px;
-  font-size: 1.05rem;
+button {
+  padding: 10px 14px;
+  font: inherit;
   font-weight: 600;
   color: #fff;
   background: var(--accent);
-  border: none;
-  border-radius: 8px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
   cursor: pointer;
 }
 
-#run:focus-visible { outline: 3px solid #7fd1cb; outline-offset: 2px; }
+#demo { color: var(--accent); background: #fff; }
+button:disabled { opacity: .6; cursor: wait; }
+:focus-visible { outline: 3px solid #0e827a; outline-offset: 3px; }
+.status { color: var(--muted); min-height: 1.5em; }
+.editor-table input { width: 100%; min-width: 6rem; padding: 6px; }
+.editor-table input[name="version"] { min-width: 10rem; }
+.editor-table button { padding: 5px 8px; }
+.voice-commands { display: grid; gap: 4px; margin: 0 0 12px; padding-left: 22px; }
+#show-all-risks { margin-bottom: 12px; }
+.voice-controls { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--border); }
 
-.status { margin-top: 16px; color: var(--muted); min-height: 1.5em; }
+.table-wrap {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 10px 12px; text-align: left; overflow-wrap: anywhere; }
+th { background: #eaf0f2; }
+tr + tr td { border-top: 1px solid var(--border); }
