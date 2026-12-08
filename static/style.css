@@ -44,6 +44,11 @@ button {
 button:disabled { opacity: .6; cursor: wait; }
 :focus-visible { outline: 3px solid #0e827a; outline-offset: 3px; }
 .status { color: var(--muted); min-height: 1.5em; }
+.editor-table input { width: 100%; min-width: 6rem; padding: 6px; }
+.editor-table input[name="version"] { min-width: 10rem; }
+.editor-table button { padding: 5px 8px; }
+.voice-commands { display: grid; gap: 4px; margin: 0 0 12px; padding-left: 22px; }
+#show-all-risks { margin-bottom: 12px; }
 .voice-controls { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--border); }
 
 .table-wrap {

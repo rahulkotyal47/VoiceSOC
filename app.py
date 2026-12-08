@@ -1,4 +1,6 @@
 """Local dashboard for reviewing network service inventories."""
+import csv
+from io import StringIO
 from ipaddress import ip_address
 
 from flask import Flask, abort, jsonify, render_template, request
@@ -13,6 +15,8 @@ app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 256 * 1024
 app.config["TRUSTED_HOSTS"] = ["localhost", "127.0.0.1", "[::1]"]
 MAX_SERVICES = 1000
+REQUIRED_COLUMNS = {"port", "protocol", "service", "encrypted"}
+INVENTORY_COLUMNS = ("port", "protocol", "service", "version", "encrypted")
 DEMO_SERVICES = (
     {"port": 23, "protocol": "tcp", "service": "telnet", "version": "", "encrypted": "no"},
     {"port": 22, "protocol": "tcp", "service": "ssh", "version": "OpenSSH 9.9", "encrypted": "yes"},
@@ -46,6 +50,36 @@ def local_inventory():
 @app.get("/api/risk/demo")
 def demo_risk():
     return jsonify({"services": predict_ports(DEMO_SERVICES)})
+
+
+@app.post("/api/inventory/csv")
+def import_csv():
+    try:
+        contents = request.get_data().decode("utf-8-sig")
+        rows = csv.reader(StringIO(contents, newline=""), strict=True)
+        columns = [field.strip().lower() for field in next(rows, [])]
+        if not REQUIRED_COLUMNS.issubset(columns) or len(columns) != len(set(columns)):
+            return jsonify({"error": "CSV needs unique port, protocol, service, and encrypted headers. Version is optional."}), 400
+
+        records = []
+        for row in rows:
+            if not any(cell.strip() for cell in row):
+                continue
+            if len(row) != len(columns):
+                return jsonify({"error": f"CSV line {rows.line_num} has the wrong number of fields."}), 400
+            fields = dict(zip(columns, row))
+            record = {column: fields.get(column, "").strip() for column in INVENTORY_COLUMNS}
+            record["protocol"] = record["protocol"].lower()
+            record["encrypted"] = record["encrypted"].lower()
+            records.append(record)
+            if len(records) > MAX_SERVICES:
+                return jsonify({"error": f"Import at most {MAX_SERVICES} services at a time."}), 400
+    except (UnicodeDecodeError, csv.Error):
+        return jsonify({"error": "The file could not be read as UTF-8 CSV. Check its encoding and quoting."}), 400
+
+    if not records:
+        return jsonify({"error": "The CSV contains no service rows."}), 400
+    return jsonify({"services": records})
 
 
 @app.post("/api/risk")

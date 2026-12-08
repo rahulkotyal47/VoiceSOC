@@ -6,6 +6,10 @@ const speechOptions = { langs: ["en-US"], processLocally: true };
 const voiceCommands = new Map([
   ["show local listeners", "refresh-local"],
   ["try sample inventory", "demo"],
+  ["summarize results", "summarize"],
+  ["show the top five risks", "top-five"],
+  ["show the top 5 risks", "top-five"],
+  ["show listeners bound to all interfaces", "all-interfaces"],
 ]);
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 let pendingVoiceAction;

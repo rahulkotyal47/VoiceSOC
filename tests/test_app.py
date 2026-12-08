@@ -59,6 +59,37 @@ def test_oversized_inventory_is_rejected(client):
     assert response.get_json()["error"]
 
 
+def test_csv_preserves_editable_values_and_accepts_excel_format(client):
+    response = client.post("/api/inventory/csv", data=(
+        '\ufeffEncrypted,Service,Protocol,Version,Port\r\n'
+        ' YES ,SSH,TCP,"OpenSSH, test build",22\r\n'
+        'unknown,dns,udp,,bad port\r\n'
+        '\r\n'
+    ).encode("utf-8"), content_type="text/csv")
+    assert response.status_code == 200
+    assert response.get_json()["services"] == [
+        {"port": "22", "protocol": "tcp", "service": "SSH", "version": "OpenSSH, test build", "encrypted": "yes"},
+        {"port": "bad port", "protocol": "udp", "service": "dns", "version": "", "encrypted": "unknown"},
+    ]
+
+
+def test_csv_without_optional_version(client):
+    response = client.post("/api/inventory/csv", data="port,protocol,service,encrypted\n22,tcp,ssh,yes\n")
+    assert response.get_json()["services"][0]["version"] == ""
+
+
+@pytest.mark.parametrize("contents", [
+    b"service,port\nssh,22\n", b"port,protocol,service,encrypted,PORT\n",
+    b"port,protocol,service,encrypted\n", b"port,protocol,service,encrypted\n22,tcp,ssh\n",
+    b'port,protocol,service,encrypted\n22,tcp,"ssh,yes\n', b"\xff",
+    b"port,protocol,service,encrypted\n" + b"22,tcp,ssh,yes\n" * 1001,
+])
+def test_invalid_csv_is_rejected(client, contents):
+    response = client.post("/api/inventory/csv", data=contents, content_type="text/csv")
+    assert response.status_code == 400
+    assert response.get_json()["error"]
+
+
 def test_local_inventory_reports_real_loopback_sockets(client):
     with socket(AF_INET, SOCK_STREAM) as tcp, socket(AF_INET, SOCK_DGRAM) as udp:
         tcp.bind(("127.0.0.1", 0))
