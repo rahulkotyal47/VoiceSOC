@@ -1,138 +1,122 @@
-// VoiceSOC dashboard. Sends the command to /api/command and shows the result.
-// All text from the scan is added with textContent, never as HTML, so it is safe.
+const form = document.getElementById("inventory-form");
+const inventory = document.getElementById("inventory");
+const analyze = document.getElementById("analyze");
+const demo = document.getElementById("demo");
+const status = document.getElementById("status");
+const refreshLocal = document.getElementById("refresh-local");
+const localResults = document.getElementById("local-results");
+const localRows = document.getElementById("local-endpoints");
+const results = document.getElementById("results");
+const rows = document.getElementById("services");
 
-const $ = (id) => document.getElementById(id);
-const input = $("command");
-const runBtn = $("run");
-const micBtn = $("mic");
-const statusEl = $("status");
-
-// Scan history for this browser session. Phase 7 adds saved history on the server.
-const history = [];
-
-function setStatus(message, isError = false) {
-  statusEl.textContent = message;
-  statusEl.classList.toggle("error", isError);
+function renderResults(services) {
+  rows.replaceChildren(...services.map((service) => {
+    const row = document.createElement("tr");
+    const cells = [
+      service.port + "/" + service.protocol,
+      service.service,
+      service.version || "Unknown",
+      service.encrypted,
+      service.risk,
+      service.risk_score.toFixed(3),
+      Math.round(service.confidence * 100) + "%",
+    ];
+    for (const value of cells) {
+      row.insertCell().textContent = value;
+    }
+    return row;
+  }));
+  results.hidden = false;
 }
 
-// Make a table cell with plain text.
-function cell(text, className) {
-  const td = document.createElement("td");
-  td.textContent = text;
-  if (className) td.className = className;
-  return td;
+function setInventoryBusy(busy) {
+  analyze.disabled = busy;
+  demo.disabled = busy;
+  refreshLocal.disabled = busy;
 }
 
-function renderTable(rows) {
-  const body = $("results-body");
-  body.replaceChildren();
-  $("table-empty").hidden = rows.length > 0;
-  $("results-body").closest(".table-wrap").hidden = rows.length === 0;
-
-  rows.forEach((row, i) => {
-    const tr = document.createElement("tr");
-    tr.className = "risk-" + row.risk;
-    tr.append(cell(i + 1), cell(row.port + "/" + row.protocol, "port"), cell(row.service),
-              cell(row.version || "unknown"), cell(row.encrypted));
-
-    const riskCell = document.createElement("td");
-    const badge = document.createElement("span");
-    badge.className = "badge " + row.risk;
-    badge.textContent = row.risk;
-    riskCell.append(badge);
-    tr.append(riskCell, cell(Math.round(row.confidence * 100) + "%"));
-    body.append(tr);
-  });
+function hideInventoryResults() {
+  results.hidden = true;
+  localResults.hidden = true;
 }
 
-function render(data) {
-  $("placeholder").hidden = true;
-  $("summary-card").hidden = false;
-  $("table-card").hidden = false;
-  $("summary-1").textContent = data.summary[0] || "";
-  $("summary-2").textContent = data.summary[1] || "";
-  $("scan-time").textContent =
-    data.scan_time_seconds == null ? "" : "Scan to report: " + data.scan_time_seconds + " s";
-  renderTable(data.table || []);
-}
+async function runAnalysis(file) {
+  setInventoryBusy(true);
+  hideInventoryResults();
+  status.textContent = "Analyzing inventory…";
 
-function renderHistory() {
-  const list = $("history-list");
-  list.replaceChildren();
-  $("history-empty").hidden = history.length > 0;
-
-  // Newest first
-  history.slice().reverse().forEach((entry) => {
-    const li = document.createElement("li");
-    const btn = document.createElement("button");
-    btn.type = "button";
-    const when = document.createElement("span");
-    when.className = "when";
-    when.textContent = entry.time;
-    const what = document.createElement("span");
-    what.className = "what";
-    what.textContent = entry.data.target + ": " + entry.data.table.length + " open ports";
-    btn.append(when, what);
-    btn.addEventListener("click", () => render(entry.data));
-    li.append(btn);
-    list.append(li);
-  });
-}
-
-async function runCommand() {
-  const text = input.value.trim();
-  if (!text) {
-    setStatus("Type or speak a command first.", true);
-    return;
-  }
-
-  runBtn.disabled = true;
-  setStatus("Working on it...");
   try {
-    const res = await fetch("/api/command", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setStatus(data.error || "Something went wrong.", true);
+    if (file && file.size > 256 * 1024) {
+      status.textContent = "The inventory exceeds 256 KB.";
       return;
     }
-    render(data);
-    setStatus("");
-    if (data.intent === "scan") {
-      history.push({ time: new Date().toLocaleTimeString(), data });
-      renderHistory();
+
+    const response = file
+      ? await fetch(form.dataset.riskUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: await file.text(),
+        })
+      : await fetch(form.dataset.demoUrl);
+    if (response.status >= 500) {
+      throw new Error("The risk model is unavailable. Check the local server.");
     }
-  } catch (err) {
-    setStatus("Could not reach the server. Is app.py running?", true);
+    const payload = await response.json();
+    if (!response.ok) {
+      status.textContent = payload.error;
+      return;
+    }
+
+    renderResults(payload.services);
+    status.textContent = (file ? "Uploaded inventory" : "Sample inventory") +
+      " · " + payload.services.length + " ranked";
+  } catch (error) {
+    status.textContent = error instanceof TypeError
+      ? "Could not reach the local server."
+      : error.message;
   } finally {
-    runBtn.disabled = false;
+    setInventoryBusy(false);
   }
 }
 
-runBtn.addEventListener("click", runCommand);
-input.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") runCommand();
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (inventory.files.length) {
+    runAnalysis(inventory.files[0]);
+  }
 });
 
-// Optional mic button using the browser Web Speech API. Hidden if not supported.
-const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (Recognition) {
-  micBtn.hidden = false;
-  const recognizer = new Recognition();
-  recognizer.lang = "en-US";
-  recognizer.onresult = (e) => {
-    input.value = e.results[0][0].transcript;
-    runCommand();
-  };
-  recognizer.onend = () => micBtn.classList.remove("listening");
-  recognizer.onerror = () => setStatus("The microphone did not work. Type your command instead.", true);
-  micBtn.addEventListener("click", () => {
-    micBtn.classList.add("listening");
-    recognizer.start();
-  });
-}
+demo.addEventListener("click", () => runAnalysis());
 
-renderHistory();
+refreshLocal.addEventListener("click", async () => {
+  setInventoryBusy(true);
+  hideInventoryResults();
+  status.textContent = "Reading local sockets…";
+  try {
+    const response = await fetch(form.dataset.localUrl);
+    if (response.status === 403) {
+      status.textContent = "Open the dashboard on the computer running VoiceSOC.";
+      return;
+    }
+    const payload = await response.json();
+    if (!response.ok) {
+      status.textContent = payload.error;
+      return;
+    }
+    localRows.replaceChildren(...payload.endpoints.map((endpoint) => {
+      const row = document.createElement("tr");
+      for (const value of [endpoint.address, endpoint.port, endpoint.protocol, endpoint.binding]) {
+        row.insertCell().textContent = value;
+      }
+      return row;
+    }));
+    localResults.hidden = payload.endpoints.length === 0;
+    status.textContent = payload.endpoints.length
+      ? "Local inventory · " + payload.endpoints.length + " sockets"
+      : "No local listeners or unconnected UDP sockets were visible.";
+  } catch {
+    status.textContent = "Could not read the local socket inventory.";
+  } finally {
+    setInventoryBusy(false);
+  }
+});

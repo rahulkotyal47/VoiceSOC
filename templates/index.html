@@ -7,61 +7,70 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <div class="banner" role="note">Scan only machines you own.</div>
-
   <main>
-    <header>
-      <h1>VoiceSOC</h1>
-      <p class="sub">Tell the analyst what to check.</p>
-    </header>
-
-    <!-- Main input is a normal text box, so Wispr Flow can type into it. -->
-    <div class="command-row">
-      <input id="command" type="text" autofocus autocomplete="off"
-             placeholder="Try: scan localhost and tell me the riskiest port">
-      <button id="mic" type="button" class="secondary" hidden aria-label="Speak a command">Mic</button>
-      <button id="run" type="button">Run</button>
-    </div>
-    <p id="status" class="status" role="status" aria-live="polite"></p>
-
-    <div class="layout">
-      <section class="results">
-        <article id="summary-card" class="card" hidden>
-          <div class="card-head">
-            <h2>Summary</h2>
-            <span id="scan-time" class="chip"></span>
-          </div>
-          <p id="summary-1" class="summary-line"></p>
-          <p id="summary-2" class="summary-line muted"></p>
-        </article>
-
-        <section id="table-card" class="card" hidden>
-          <h2>Open ports, riskiest first</h2>
-          <div class="table-wrap">
-            <table id="results-table">
-              <thead>
-                <tr>
-                  <th>#</th><th>Port</th><th>Service</th><th>Version</th>
-                  <th>Encrypted</th><th>Risk</th><th>Confidence</th>
-                </tr>
-              </thead>
-              <tbody id="results-body"></tbody>
-            </table>
-          </div>
-          <p id="table-empty" class="muted" hidden>No open ports to show.</p>
-        </section>
-
-        <p id="placeholder" class="placeholder">Results will appear here after you run a command.</p>
-      </section>
-
-      <aside class="card history">
-        <h2>Scan history</h2>
-        <ol id="history-list"></ol>
-        <p id="history-empty" class="muted">No scans yet.</p>
-      </aside>
-    </div>
+    <h1>VoiceSOC</h1>
+    <p class="sub">Review live local listeners or rank services from an existing inventory.</p>
+    <p class="banner">The model was trained on synthetic, rule-labeled data. Treat results as triage estimates.</p>
+    <form id="inventory-form" data-risk-url="{{ url_for('inventory_risk') }}"
+          data-demo-url="{{ url_for('demo_risk') }}"
+          data-local-url="{{ url_for('local_inventory') }}">
+      <label for="inventory">Service inventory (.json)</label>
+      <input id="inventory" type="file" accept=".json,application/json" required>
+      <div class="actions">
+        <button type="submit" id="analyze">Analyze inventory</button>
+        <button type="button" id="demo">Try sample inventory</button>
+        <button type="button" id="refresh-local">Refresh local listeners</button>
+      </div>
+    </form>
+    <section class="voice-controls" aria-labelledby="voice-title">
+      <h2 id="voice-title">Voice input</h2>
+      <p id="voice-help">Say “show local listeners” or “try sample inventory”, then confirm the action.</p>
+      <div class="actions">
+        <button type="button" id="listen" aria-describedby="voice-help">Start listening</button>
+        <button type="button" id="install-voice" hidden>Install English voice pack</button>
+        <button type="button" id="confirm-voice" hidden>Run voice command</button>
+      </div>
+      <p id="voice-status" class="status" role="status"></p>
+    </section>
+    <p id="status" class="status" role="status"></p>
+    <section id="local-results" aria-labelledby="local-title" hidden>
+      <h2 id="local-title">Local listeners and UDP bindings</h2>
+      <p class="sub">Network reachability depends on the firewall and routing.</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Local sockets table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Local address</th>
+              <th scope="col">Port</th>
+              <th scope="col">Protocol</th>
+              <th scope="col">Binding</th>
+            </tr>
+          </thead>
+          <tbody id="local-endpoints"></tbody>
+        </table>
+      </div>
+    </section>
+    <section id="results" aria-labelledby="results-title" hidden>
+      <h2 id="results-title">Ranked services</h2>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Ranked services table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Port</th>
+              <th scope="col">Service</th>
+              <th scope="col">Version</th>
+              <th scope="col">Encryption</th>
+              <th scope="col">Risk</th>
+              <th scope="col">Risk score</th>
+              <th scope="col">Confidence</th>
+            </tr>
+          </thead>
+          <tbody id="services"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
-
   <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script src="{{ url_for('static', filename='voice.js') }}"></script>
 </body>
 </html>
